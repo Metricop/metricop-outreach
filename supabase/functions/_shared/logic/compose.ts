@@ -68,6 +68,7 @@ export function textToHtml(text: string): string {
 }
 
 // Potpis podržava i malo oblikovanja: **podebljano**, red sa slikom ![logo](https://...)
+// (širina slike je 96 px, a ![logo|240](https://...) zadaje drugu, 24–600 px)
 // i ceo red _iskošeno_ (sitna tamnosiva napomena, npr. odjava ispod logoa).
 // Red "## Ime Prezime" je ime potpisnika: podebljano i oko 20% veće od ostatka potpisa (17px naspram 14px).
 const NAME_LINE_RE = /^##\s+(.+)$/;
@@ -96,7 +97,12 @@ export function signatureToHtml(signature: string): string {
     const name = t.match(NAME_LINE_RE);
     if (name) return `<div style="font-size:17px;font-weight:bold">${escapeHtml(name[1].replace(BOLD_RE, "$1"))}</div>`;
     const img = t.match(IMAGE_LINE_RE);
-    if (img) return `<div><img src="${escapeHtml(img[2])}" alt="${escapeHtml(img[1])}" width="96" style="max-width:100%"></div>`;
+    if (img) {
+      const sized = img[1].match(/^(.*)\|(\d{2,3})$/);
+      const width = sized ? Math.min(Math.max(Number(sized[2]), 24), 600) : 96;
+      const alt = sized ? sized[1] : img[1];
+      return `<div><img src="${escapeHtml(img[2])}" alt="${escapeHtml(alt)}" width="${width}" style="max-width:100%"></div>`;
+    }
     const note = t.match(NOTE_LINE_RE);
     if (note) return `<div style="color:#555555;font-style:italic">${linkifyWithNamed(note[1])}</div>`;
     // Redovi adrese (ulica, poštanski broj i grad): Gmail ih prepoznaje kao adresu i sam pravi plavi link ka mapi,

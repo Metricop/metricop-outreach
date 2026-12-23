@@ -119,6 +119,8 @@ export interface Group {
   /** Pauza slanja (npr. praznici), lokalni datumi YYYY-MM-DD, oba uključena; prazno = bez pauze. */
   pause_from?: string | null;
   pause_to?: string | null;
+  /** true = grupa sme da piše postojećim kupcima (npr. praznična čestitka); odjavljeni se uvek preskaču. */
+  allow_customers?: boolean;
 }
 
 export type Market = "RS" | "SE" | "US";
