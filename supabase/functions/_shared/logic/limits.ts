@@ -1,7 +1,8 @@
 // Dnevni limiti i limit po krugu. Pravila su u kodu, ne u podešavanjima.
 
 /** Tvrda gornja granica po mailboxu dnevno, bez obzira na podešavanje. */
-export const HARD_DAILY_CAP = 50;
+// 75 od 23.12.2026 (Nikola: praznična čestitka kupcima za dva dana); stvarni limit je u podešavanju mailboxa.
+export const HARD_DAILY_CAP = 75;
 
 /** Prve dve nedelje posle dodavanja mailboxa važe niži limiti (zagrevanje). */
 export const WARMUP_DAYS = 14;

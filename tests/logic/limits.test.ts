@@ -25,10 +25,10 @@ describe("effectiveDailyLimits", () => {
       maxTotal: 40,
     });
   });
-  it("tvrda granica 50 bez obzira na podešavanje", () => {
+  it("tvrda granica 75 bez obzira na podešavanje", () => {
     expect(effectiveDailyLimits(mb({ dailyLimitNew: 80, dailyLimitTotal: 200 }), now)).toEqual({
-      maxNew: 50,
-      maxTotal: 50,
+      maxNew: 75,
+      maxTotal: 75,
     });
   });
   it("prve dve nedelje najviše 10 novih i 20 ukupno", () => {
