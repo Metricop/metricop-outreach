@@ -19,3 +19,6 @@ update outreach.groups set signature = replace(signature, E'EIN: 38-4287798\n', 
 -- www.metricop.com nema ispravan SSL sertifikat (ERR_SSL_VERSION_OR_CIPHER_MISMATCH, 23.12.2026), a metricop.com radi:
 -- u potpisima se piše metricop.com, pa link vodi na https://metricop.com.
 update outreach.groups set signature = replace(signature, 'www.metricop.com', 'metricop.com') where signature like '%www.metricop.com%';
+
+-- Nikola 23.12: u potpisu čestitke bez mail adrese, samo sajt (mail se vidi kao pošiljalac).
+update outreach.groups set signature = replace(signature, E'team@metricop-geo.com\n', '') where code in ('CEST-EN', 'CEST-SR');
