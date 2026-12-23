@@ -15,3 +15,7 @@ where code = 'CEST-SR';
 
 -- Nikola 23.12: EIN broj više ne ide u potpise (US grupe).
 update outreach.groups set signature = replace(signature, E'EIN: 38-4287798\n', '') where signature like '%EIN: 38-4287798%';
+
+-- www.metricop.com nema ispravan SSL sertifikat (ERR_SSL_VERSION_OR_CIPHER_MISMATCH, 23.12.2026), a metricop.com radi:
+-- u potpisima se piše metricop.com, pa link vodi na https://metricop.com.
+update outreach.groups set signature = replace(signature, 'www.metricop.com', 'metricop.com') where signature like '%www.metricop.com%';
