@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSendWindow, effectiveSignature } from "@logic/groupSettings.ts";
+import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSender, effectiveSendWindow, effectiveSignature } from "@logic/groupSettings.ts";
 import { isWithinSendWindow } from "@logic/schedule.ts";
 
 const mailbox = {
@@ -51,5 +51,19 @@ describe("crmReasonBlocks", () => {
     expect(crmReasonBlocks("Kupac u CRM-u (Firma)", { allow_customers: true })).toBe(false);
     expect(crmReasonBlocks("Postojeći kupac (Firma)", { allow_customers: true })).toBe(false);
     expect(crmReasonBlocks(CRM_UNSUBSCRIBED_REASON, { allow_customers: true })).toBe(true);
+  });
+});
+
+describe("effectiveSender", () => {
+  const mailbox = { email: "nikola@metricop-geo.com", alias_email: null, display_name: "Nikola" };
+  it("koristi alijas i ime grupe kad su popunjeni", () => {
+    expect(effectiveSender(mailbox, { from_email: "team@metricop-geo.com", from_name: "Metricop Team" })).toEqual({
+      alias_email: "team@metricop-geo.com",
+      display_name: "Metricop Team",
+    });
+  });
+  it("prazna polja grupe = mailbox", () => {
+    expect(effectiveSender(mailbox, { from_email: " ", from_name: null })).toEqual({ alias_email: null, display_name: "Nikola" });
+    expect(effectiveSender(mailbox, null)).toEqual({ alias_email: null, display_name: "Nikola" });
   });
 });

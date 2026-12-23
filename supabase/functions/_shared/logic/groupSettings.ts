@@ -18,12 +18,25 @@ export interface GroupOverrides {
   send_hour_to?: number | null;
   pause_from?: string | null;
   pause_to?: string | null;
+  from_email?: string | null;
+  from_name?: string | null;
 }
 
 /** Potpis koji ide ispod mejlova iz grupe: potpis grupe, a ako ga nema, potpis mailboxa. */
 export function effectiveSignature(mailbox: MailboxDefaults, group?: GroupOverrides | null): string | null {
   const own = group?.signature?.trim();
   return own ? own : mailbox.signature;
+}
+
+/** Pošiljalac grupe (npr. alijas team@ sa imenom "Metricop Team"); prazno polje = kao mailbox. */
+export function effectiveSender(
+  mailbox: { email: string; alias_email: string | null; display_name: string | null },
+  group?: GroupOverrides | null,
+): { alias_email: string | null; display_name: string | null } {
+  return {
+    alias_email: group?.from_email?.trim() || mailbox.alias_email,
+    display_name: group?.from_name?.trim() || mailbox.display_name,
+  };
 }
 
 /** Radno vreme grupe: svako polje grupe koje je popunjeno zamenjuje isto polje mailboxa. */

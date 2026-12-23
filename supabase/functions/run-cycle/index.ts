@@ -7,7 +7,7 @@
 import { getThreadFull, GmailAuthError, header, messageText, refreshAccessToken, sendRaw } from "../_shared/gmail.ts";
 import { corsHeaders, createAdmin, getTeamUser, json } from "../_shared/http.ts";
 import { composeEmail, SAMPLE_VARS } from "../_shared/logic/compose.ts";
-import { effectiveSignature } from "../_shared/logic/groupSettings.ts";
+import { effectiveSender, effectiveSignature } from "../_shared/logic/groupSettings.ts";
 import { base64Url, buildMime } from "../_shared/logic/mime.ts";
 import { runMailboxCycle } from "./cycle.ts";
 import { sendDailyReport } from "./report.ts";
@@ -85,7 +85,7 @@ async function testSend(req: Request, body: TestBody) {
   }
   const { data: senders } = await admin
     .from("groups")
-    .select("id, signature")
+    .select("id, signature, from_email, from_name")
     .eq("mailbox_id", mailbox.id)
     .eq("sequence_id", body.sequence_id)
     .order("priority");
@@ -119,8 +119,8 @@ async function testSend(req: Request, body: TestBody) {
 
   const accessToken = await refreshAccessToken(refreshToken);
   const raw = buildMime({
-    fromEmail: mailbox.alias_email || mailbox.email,
-    fromName: mailbox.display_name,
+    fromEmail: effectiveSender(mailbox, group).alias_email || mailbox.email,
+    fromName: effectiveSender(mailbox, group).display_name,
     to: user.email,
     subject: email.subject,
     text: email.text,

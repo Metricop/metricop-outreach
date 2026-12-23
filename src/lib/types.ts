@@ -108,6 +108,9 @@ export interface Group {
   priority: number;
   /** Prazno = potpis mailboxa. */
   signature: string | null;
+  /** Prazno = adresa/ime pošiljaoca iz mailboxa (alijas mora biti potvrđen u Gmailu "Send mail as"). */
+  from_email?: string | null;
+  from_name?: string | null;
   /** Prazno = radno vreme mailboxa. */
   timezone: string | null;
   send_hour_from: number | null;
