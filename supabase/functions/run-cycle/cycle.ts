@@ -14,7 +14,7 @@ import {
 } from "../_shared/gmail.ts";
 import type { Admin } from "../_shared/http.ts";
 import { emailDomain } from "../_shared/logic/email.ts";
-import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSendWindow, effectiveSignature } from "../_shared/logic/groupSettings.ts";
+import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSender, effectiveSendWindow, effectiveSignature } from "../_shared/logic/groupSettings.ts";
 import { planRun, randomPauseMs, shouldPauseForBounces } from "../_shared/logic/limits.ts";
 import { base64Url, buildMime } from "../_shared/logic/mime.ts";
 import { prepareOutgoing, type OutgoingContact } from "../_shared/logic/outgoing.ts";
@@ -104,7 +104,7 @@ export async function runMailboxCycle(admin: Admin, mailboxId: string) {
 
   const { data: allGroups } = await admin
     .from("groups")
-    .select("id, active, priority, sequence_id, signature, timezone, send_hour_from, send_hour_to, pause_from, pause_to, allow_customers")
+    .select("id, active, priority, sequence_id, signature, timezone, send_hour_from, send_hour_to, pause_from, pause_to, allow_customers, from_email, from_name")
     .eq("mailbox_id", mailboxId);
   if (!allGroups?.length) return { replies: replyCheck, skipped: "Mailbox nema dodeljenih grupa." };
 
@@ -238,7 +238,7 @@ export async function runMailboxCycle(admin: Admin, mailboxId: string) {
     const c = item.contact;
     try {
       const group = groups.find((g) => g.id === c.group_id);
-      const out = prepareOutgoing({ ...mailbox, signature: effectiveSignature(mailbox, group) }, c, item.steps, item.stepNo);
+      const out = prepareOutgoing({ ...mailbox, ...effectiveSender(mailbox, group), signature: effectiveSignature(mailbox, group) }, c, item.steps, item.stepNo);
       const raw = buildMime({
         fromEmail: out.fromEmail,
         fromName: out.fromName,
@@ -291,7 +291,7 @@ type Log = (contactId: string | null, type: string, detail: string) => PromiseLi
  * (sekvenca staje, nit dobija labelu), automatski odgovor -> samo događaj.
  */
 async function checkReplies(admin: Admin, mailbox: Mailbox, accessToken: string, log: Log) {
-  const { data: groups } = await admin.from("groups").select("id").eq("mailbox_id", mailbox.id);
+  const { data: groups } = await admin.from("groups").select("id, from_email").eq("mailbox_id", mailbox.id);
   if (!groups?.length) return { checked: 0, replies: 0, bounces: 0, autoReplies: 0 };
 
   // I kasni odgovori: posle kraja sekvence ili pauze, do 60 dana od poslednjeg mejla.
@@ -309,7 +309,8 @@ async function checkReplies(admin: Admin, mailbox: Mailbox, accessToken: string,
   // Jedan upit nalazi niti sa novom dolaznom poštom; čitamo samo njih.
   const incoming = await listThreadsWithIncoming(accessToken);
   const toCheck = contacts.filter((c) => incoming.has(c.gmail_thread_id!));
-  const ours = [mailbox.email, mailbox.alias_email].filter(Boolean) as string[];
+  // Naše adrese: nalog, alijas mailboxa i alijasi grupa (npr. team@), da naš mejl ne izgleda kao odgovor.
+  const ours = [mailbox.email, mailbox.alias_email, ...groups.map((g) => g.from_email)].filter(Boolean) as string[];
 
   let labelId: string | null | undefined;
   const stats = { checked: toCheck.length, replies: 0, bounces: 0, autoReplies: 0 };
