@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveSendWindow, effectiveSignature } from "@logic/groupSettings.ts";
+import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSendWindow, effectiveSignature } from "@logic/groupSettings.ts";
 import { isWithinSendWindow } from "@logic/schedule.ts";
 
 const mailbox = {
@@ -39,5 +39,17 @@ describe("effectiveSendWindow", () => {
     const w = effectiveSendWindow(mailbox, { pause_from: "2026-12-24", pause_to: "2027-01-01" });
     expect(w.pauseFrom).toBe("2026-12-24");
     expect(w.pauseTo).toBe("2027-01-01");
+  });
+});
+
+describe("crmReasonBlocks", () => {
+  it("obične grupe: svaki razlog iz glavne aplikacije zaustavlja slanje", () => {
+    expect(crmReasonBlocks("Kupac u CRM-u (Firma)", { allow_customers: false })).toBe(true);
+    expect(crmReasonBlocks("Kupac u CRM-u (Firma)", null)).toBe(true);
+  });
+  it("grupa za kupce: kupci prolaze, odjavljeni nikad", () => {
+    expect(crmReasonBlocks("Kupac u CRM-u (Firma)", { allow_customers: true })).toBe(false);
+    expect(crmReasonBlocks("Postojeći kupac (Firma)", { allow_customers: true })).toBe(false);
+    expect(crmReasonBlocks(CRM_UNSUBSCRIBED_REASON, { allow_customers: true })).toBe(true);
   });
 });

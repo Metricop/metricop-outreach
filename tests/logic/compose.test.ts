@@ -32,6 +32,13 @@ describe("composeEmail", () => {
     expect(e.html).toContain('<img src="https://example.com/logo.png" alt="Metricop" width="96"');
     expect(e.html.endsWith("</div></div>")).toBe(true);
   });
+  it("logo sa zadatom širinom: ![alt|240](url)", () => {
+    const e = composeEmail({ ...base, signature: "Warm regards,\nThe Metricop team\n![Metricop|240](https://example.com/logo.png)", stepNo: 2, subject: null, body: "Hi" });
+    expect(e.html).toContain('<img src="https://example.com/logo.png" alt="Metricop" width="240"');
+    expect(e.text).toBe("Hi\n\nWarm regards,\nThe Metricop team");
+    const big = composeEmail({ ...base, signature: "![Metricop|999](https://example.com/logo.png)", stepNo: 2, subject: null, body: "Hi" });
+    expect(big.html).toContain('width="600"');
+  });
   it("ulica i poštanski broj su u našem linku obojenom kao tekst, tekst ostaje čist", () => {
     const e = composeEmail({ ...base, signature: "Glöstorps Röseväg 13\n417 45 Göteborg\nwww.metricop.se", stepNo: 2, subject: null, body: "Hej" });
     expect(e.html).toContain('style="color:#222222;text-decoration:none">Glöstorps Röseväg 13</a></div>');

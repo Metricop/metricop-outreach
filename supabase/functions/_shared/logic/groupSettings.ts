@@ -36,3 +36,15 @@ export function effectiveSendWindow(mailbox: MailboxDefaults, group?: GroupOverr
     pauseTo: group?.pause_to ?? null,
   };
 }
+
+/** Razlog iz crm_blocked za adresu odjavljenu u glavnoj aplikaciji. */
+export const CRM_UNSUBSCRIBED_REASON = "Odjavljen u glavnoj aplikaciji";
+
+/**
+ * Da li razlog iz glavne aplikacije zaustavlja slanje u ovoj grupi. Grupa za postojeće kupce
+ * (npr. praznična čestitka) sme da piše kupcima, ali nikad odjavljenima.
+ */
+export function crmReasonBlocks(reason: string, group?: { allow_customers?: boolean | null } | null): boolean {
+  if (!group?.allow_customers) return true;
+  return reason === CRM_UNSUBSCRIBED_REASON;
+}

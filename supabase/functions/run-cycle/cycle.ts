@@ -14,7 +14,7 @@ import {
 } from "../_shared/gmail.ts";
 import type { Admin } from "../_shared/http.ts";
 import { emailDomain } from "../_shared/logic/email.ts";
-import { effectiveSendWindow, effectiveSignature } from "../_shared/logic/groupSettings.ts";
+import { CRM_UNSUBSCRIBED_REASON, crmReasonBlocks, effectiveSendWindow, effectiveSignature } from "../_shared/logic/groupSettings.ts";
 import { planRun, randomPauseMs, shouldPauseForBounces } from "../_shared/logic/limits.ts";
 import { base64Url, buildMime } from "../_shared/logic/mime.ts";
 import { prepareOutgoing, type OutgoingContact } from "../_shared/logic/outgoing.ts";
@@ -104,7 +104,7 @@ export async function runMailboxCycle(admin: Admin, mailboxId: string) {
 
   const { data: allGroups } = await admin
     .from("groups")
-    .select("id, active, priority, sequence_id, signature, timezone, send_hour_from, send_hour_to, pause_from, pause_to")
+    .select("id, active, priority, sequence_id, signature, timezone, send_hour_from, send_hour_to, pause_from, pause_to, allow_customers")
     .eq("mailbox_id", mailboxId);
   if (!allGroups?.length) return { replies: replyCheck, skipped: "Mailbox nema dodeljenih grupa." };
 
@@ -154,10 +154,14 @@ export async function runMailboxCycle(admin: Admin, mailboxId: string) {
     console.warn("Provera kupaca za follow-upove nije uspela:", e instanceof Error ? e.message : e);
     return new Map<string, string>();
   });
-  for (const f of followups.filter((f) => blockedFollowups.has(f.contact.email))) {
+  const followupBlocked = (f: QueueItem) => {
+    const reason = blockedFollowups.get(f.contact.email);
+    return !!reason && crmReasonBlocks(reason, groups.find((g) => g.id === f.contact.group_id));
+  };
+  for (const f of followups.filter(followupBlocked)) {
     await stopForCrm(admin, f.contact, blockedFollowups.get(f.contact.email)!, log);
   }
-  const allowedFollowups = followups.filter((f) => !blockedFollowups.has(f.contact.email));
+  const allowedFollowups = followups.filter((f) => !followupBlocked(f));
 
   // 6. Limiti za ovaj krug.
   const limits = {
@@ -211,7 +215,7 @@ export async function runMailboxCycle(admin: Admin, mailboxId: string) {
         await log(c.id, "skipped", "Adresa ili domen je na listi za izuzimanje.");
         continue;
       }
-      if (blockedCrm.has(c.email)) {
+      if (blockedCrm.has(c.email) && crmReasonBlocks(blockedCrm.get(c.email)!, g)) {
         await stopForCrm(admin, c, blockedCrm.get(c.email)!, log);
         continue;
       }
@@ -354,7 +358,12 @@ async function crmBlocked(admin: Admin, emails: string[]): Promise<Map<string, s
   if (!emails.length) return new Map();
   const { data, error } = await admin.rpc("crm_blocked", { p_emails: emails });
   if (error) throw new Error(error.message);
-  return new Map(((data ?? []) as { email: string; reason: string }[]).map((r) => [r.email, r.reason]));
+  // Odjava ima prednost nad razlogom "kupac", da je grupa za kupce nikad ne preskoči.
+  const out = new Map<string, string>();
+  for (const r of (data ?? []) as { email: string; reason: string }[]) {
+    if (out.get(r.email) !== CRM_UNSUBSCRIBED_REASON) out.set(r.email, r.reason);
+  }
+  return out;
 }
 
 async function stopForCrm(admin: Admin, c: Contact, reason: string, log: Log) {
