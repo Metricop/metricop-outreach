@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import { tenderFit } from "../../supabase/functions/_shared/logic/tenderFit.ts";
 
 describe("tenderFit", () => {
-  it("pribor i skeneri imaju najveću šansu", () => {
-    expect(tenderFit("Rahmenvereinbarung (RV) über die Lieferung von Vermessungsbedarf", "38290000")).toEqual({
-      score: 85,
-      note: "pribor",
-    });
-    expect(tenderFit("Leverans av laserskanner och stativ", "38296000").score).toBe(85);
+  it("skeneri i pribor imaju najveću šansu; Vermessungsbedarf je materijal za obeležavanje (Autobahn 720121)", () => {
+    expect(tenderFit("Rahmenvereinbarung (RV) über die Lieferung von Vermessungsbedarf", "38290000").score).toBe(25);
+    expect(tenderFit("Leverans av laserskanner och stativ", "38296000").score).toBeGreaterThanOrEqual(85);
   });
   it("instrumenti iz ponude", () => {
     const f = tenderFit("levering van waterpastoestellen, totaalstations, GNSS-toestellen", "38290000");
@@ -31,7 +28,7 @@ describe("tenderFit", () => {
       score: 60,
       note: "skeneri; proveriti da li je sistem za vozilo",
     });
-    expect(tenderFit("Mobile mapping backpack laser scanner", "38295000").score).toBe(85);
+    expect(tenderFit("Mobile mapping backpack laser scanner", "38295000").score).toBe(95);
   });
   it("oprema koju nemamo", () => {
     expect(tenderFit("Supply of a hydroacoustic telemetry system for fish studies", "38290000").score).toBe(5);

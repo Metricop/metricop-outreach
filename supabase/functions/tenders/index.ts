@@ -1,5 +1,6 @@
 // Nedeljna provera tendera za mernu opremu u EU (i švedskih najava i dodela) u bazi TED (poziva je pg_cron, zaglavlje x-cron-secret).
 // Nove objave se čuvaju u outreach.tenders i šalju Nikoli jednim internim mejlom; svaka se javlja samo jednom.
+// 24.12.2026: izmene objave (isti postupak) javljaju se posebno, ne kao novi tender.
 
 import { refreshAccessToken, sendRaw } from "../_shared/gmail.ts";
 import { corsHeaders, createAdmin, json, type Admin } from "../_shared/http.ts";
@@ -47,10 +48,17 @@ async function checkTenders(admin: Admin) {
   }
   const { data: pending } = await admin
     .from("tenders")
-    .select("publication_number, country, published_on, buyer, title, notice_type, cpv, deadline, url, fit, fit_note")
+    .select(
+      "publication_number, country, published_on, buyer, title, notice_type, cpv, deadline, url, fit, fit_note, value, value_currency, lots, price_only, procedure_id, previous_notice",
+    )
     .is("notified_at", null)
     .order("published_on");
-  const digest = buildTenderDigest(localDate(new Date(), "Europe/Belgrade"), (pending ?? []) as Tender[]);
+  const procIds = [...new Set((pending ?? []).map((t) => t.procedure_id).filter(Boolean))] as string[];
+  const { data: known } = procIds.length
+    ? await admin.from("tenders").select("procedure_id").in("procedure_id", procIds).not("notified_at", "is", null)
+    : { data: [] as { procedure_id: string }[] };
+  const knownProcedures = new Set((known ?? []).map((k) => k.procedure_id as string));
+  const digest = buildTenderDigest(localDate(new Date(), "Europe/Belgrade"), (pending ?? []) as Tender[], knownProcedures);
   if (!digest) return { found: found.length, sent: false, reason: "Nema novih objava." };
 
   const err = await sendInternalMail(admin, digest.subject, digest.text);
